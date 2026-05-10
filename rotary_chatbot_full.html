@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>那覇南ロータリークラブ チャットボット</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            height: 85vh;
+            max-height: 900px;
+        }
+
+        .header {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            background: white;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header h1::before {
+            content: "💬";
+            font-size: 24px;
+        }
+
+        .header p {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: #f9f9f9;
+        }
+
+        .message {
+            display: flex;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: #667eea;
+            color: white;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .input-area {
+            padding: 16px;
+            border-top: 1px solid #e0e0e0;
+            background: white;
+            display: flex;
+            gap: 8px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 24px;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .messages::-webkit-scrollbar-track {
+            background: #f0f0f0;
+            border-radius: 3px;
+        }
+
+        .messages::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 3px;
+        }
+
+        .messages::-webkit-scrollbar-thumb:hover {
+            background: #999;
+        }
+
+        .faq-section {
+            padding: 16px;
+            border-top: 1px solid #e0e0e0;
+            background: #f5f5f5;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        .faq-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 12px;
+            padding: 0 4px;
+        }
+
+        .faq-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .faq-btn {
+            padding: 10px 12px;
+            background: white;
+            color: #667eea;
+            border: 1px solid #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .faq-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .faq-btn:active {
+            transform: translateY(0);
+        }
+
+        .faq-section::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .faq-section::-webkit-scrollbar-track {
+            background: #f0f0f0;
+        }
+
+        .faq-section::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 2px;
+        }
+
+        .faq-section::-webkit-scrollbar-thumb:hover {
+            background: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>那覇南ロータリークラブ</h1>
+            <p>何かご質問はありますか？</p>
+        </div>
+
+        <div class="messages" id="messages">
+            <div class="message bot">
+                <div class="message-content">ようこそ！那覇南ロータリークラブについてお気軽にお尋ねください。何でもお答えします。</div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <input 
+                type="text" 
+                id="question-input" 
+                placeholder="質問を入力してください..." 
+                autocomplete="off"
+            />
+            <button id="send-btn">送信</button>
+        </div>
+
+        <!-- よくある質問セクション -->
+        <div class="faq-section">
+            <div class="faq-title">💡 よくある質問</div>
+            <div class="faq-buttons">
+                <button class="faq-btn" data-question="例会はいつですか？">例会はいつですか？</button>
+                <button class="faq-btn" data-question="入会するには？">入会するには？</button>
+                <button class="faq-btn" data-question="どんな活動をしていますか？">活動内容は？</button>
+                <button class="faq-btn" data-question="会長は誰ですか？">会長は誰？</button>
+                <button class="faq-btn" data-question="連絡先を教えてください">連絡先は？</button>
+                <button class="faq-btn" data-question="交通安全運動について">交通安全運動</button>
+                <button class="faq-btn" data-question="創立50周年について">50周年について</button>
+                <button class="faq-btn" data-question="ロータリーとは？">ロータリーとは</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 充実したサイト情報データベース（リンク付き）
+        const siteContent = [
+            // === 基本情報 ===
+            {
+                title: "基本情報",
+                content: "那覇南ロータリークラブは1975年1月15日に創立されました。国際ロータリー第2580地区に加盟しており、那覇市南部、豊見城市、糸満市がテリトリーです。スポンサークラブは那覇西ロータリークラブです。2025年1月に創立50周年を迎えました。",
+                link: "https://www.nahasouth-rc.org/overview.html",
+                linkText: "詳細はこちら→ クラブ概要ページ",
+                keywords: ["創立", "基本", "どんな", "何か", "概要", "歴史", "いつ", "設立", "創立年", "1975年", "テリトリー", "地域", "50周年"]
+            },
+            {
+                title: "会長・幹事",
+                content: "2025～26年度の会長は當野正樹さんです。副会長は國場浩明さん、幹事は上原慎次さんです。當野会長は2015年に入会し、創立50周年を迎えた今年、第52代会長に就任されました。父の當野茂雄さんは第29代、第42代の会長を歴任しており、親子2代で会長職を務められています。",
+                link: "https://www.nahasouth-rc.org/message.html",
+                linkText: "詳細はこちら→ 就任挨拶ページ",
+                keywords: ["会長", "副会長", "幹事", "役員", "誰が", "現在", "今年", "當野正樹", "國場浩明", "上原慎次"]
+            },
+            {
+                title: "会長のテーマ",
+                content: "2025-26年度のテーマは『親睦の輪を広げる』です。ロータリーを通して様々な出会いを大切にし、親睦の輪を広げていきます。RI会長フランチェスコ・アレッツォ氏のテーマは『UNITE FOR GOOD』＜よいことのために手を取りあおう＞です。",
+                link: "https://www.nahasouth-rc.org/message.html",
+                linkText: "詳細はこちら→ 就任挨拶ページ",
+                keywords: ["テーマ", "親睦", "RI会長", "フランチェスコ", "UNITE", "目標"]
+            },
+            {
+                title: "地区方針",
+                content: "2025-26年度の第2580地区ガバナー中川雅雄氏の基本方針は、①クラブをもっと元気にしよう例会を楽しくしよう、②地域社会に役立つ活動をしよう、③デジタルをうまく役立てよう、＋ONE よい事はマネしよう、です。",
+                link: "https://www.nahasouth-rc.org/message.html",
+                linkText: "詳細はこちら→ 就任挨拶ページ",
+                keywords: ["地区", "ガバナー", "方針", "基本方針", "中川雅雄"]
+            },
+
+            // === 例会情報 ===
+            {
+                title: "例会について",
+                content: "例会は毎週月曜日の12時30分から13時30分に開催されます。場所はパシフィックホテル沖縄の2階です。住所は沖縄県那覇市西３－６－１です。",
+                link: "https://www.nahasouth-rc.org/calender.html",
+                linkText: "詳細はこちら→ 例会予定ページ",
+                keywords: ["例会", "いつ", "何時", "どこで", "曜日", "時間", "場所", "月曜日", "12時30分", "13時30分", "開催", "集まり"]
+            },
+            {
+                title: "例会予定",
+                content: "例会予定はサイトのカレンダーページで毎月更新されています。毎週月曜日に例会が予定されていますが、特別な行事や休会がある場合は事前に更新されます。詳細はサイトの例会予定ページをご確認ください。",
+                link: "https://www.nahasouth-rc.org/calender.html",
+                linkText: "詳細はこちら→ 例会予定ページ",
+                keywords: ["例会予定", "カレンダー", "スケジュール", "予定", "いつ"]
+            },
+
+            // === 事務局・連絡先 ===
+            {
+                title: "事務局の連絡先",
+                content: "事務局はパシフィックホテル沖縄の1階にあります。住所：沖縄県那覇市西３－６－１。電話：098-866-6080。FAX：098-866-6080。メール：nahas-rc@bb.cosmos.ne.jp。郵便番号：900-0036。",
+                link: "https://www.nahasouth-rc.org/contact.html",
+                linkText: "詳細はこちら→ お問い合わせページ",
+                keywords: ["事務局", "連絡先", "電話", "電話番号", "FAX", "メール", "問い合わせ", "住所", "番号", "連絡", "どうやって", "教えて", "0986660080", "098"]
+            },
+            {
+                title: "ウェブサイト",
+                content: "那覇南ロータリークラブの公式ウェブサイトはhttps://www.nahasouth-rc.org/です。ここで最新の情報、例会予定、行事報告などを確認できます。",
+                link: "https://www.nahasouth-rc.org/index.html",
+                linkText: "詳細はこちら→ 公式ウェブサイト",
+                keywords: ["ウェブサイト", "ホームページ", "URL", "サイト"]
+            },
+
+            // === ロータリー一般情報 ===
+            {
+                title: "ロータリーとは",
+                content: "ロータリーは1905年にシカゴで創設された世界で最初の奉仕団体です。200カ国を超える国々に約121万人以上の会員がいます。スローガンは『超我の奉仕』で、真実、公平、友人間の親交、世界平和を大切にしています。",
+                link: "https://www.nahasouth-rc.org/index.html",
+                linkText: "詳細はこちら→ ホームページ",
+                keywords: ["ロータリー", "ロータリアン", "奉仕", "何か", "団体", "世界", "創設", "1905年"]
+            },
+            {
+                title: "ロータリーの特徴",
+                content: "ロータリークラブは宗教的、政治的色調のない組織で、人種、文化、信条の別なく、すべての人たちに開かれています。事業や専門職務に携わる人によって構成されています。週に一度会合し、奉仕活動を計画します。自治を重んじた組織です。",
+                link: "https://www.nahasouth-rc.org/index.html",
+                linkText: "詳細はこちら→ ホームページ",
+                keywords: ["特徴", "性質", "どのような", "組織", "政治", "宗教"]
+            },
+            {
+                title: "ロータリーマーク",
+                content: "ロータリーの公式徽章は歯車をデザインしたものです。歯車はみんなで助け合って廻るという意味を表しています。",
+                link: "https://www.nahasouth-rc.org/index.html",
+                linkText: "詳細はこちら→ ホームページ",
+                keywords: ["マーク", "ロゴ", "徽章", "シンボル", "歯車"]
+            },
+
+            // === 入会情報 ===
+            {
+                title: "入会資格",
+                content: "ロータリアンになるには、①善良な成人であること、②地域で職業を代表して評判のよい人、③週１回の例会に出席できる人、④人格の立派な人で社交性に欠けないこと、⑤地域で指導者たり得る意欲的な職業人で将来性のある人が条件です。",
+                link: "https://www.nahasouth-rc.org/recruit.html",
+                linkText: "詳細はこちら→ 入会案内ページ",
+                keywords: ["入会", "資格", "条件", "どんな人", "メンバー", "会員", "なるには", "加入", "誰が", "誰でも"]
+            },
+            {
+                title: "入会のメリット",
+                content: "ロータリー入会のメリットには、①友情と発展（個人的成長）、②社交術の養成、③リーダーシップと教育、④世界の市民となること、⑤倫理観の醸成、⑥好人物との交際と名声があります。",
+                link: "https://www.nahasouth-rc.org/recruit.html",
+                linkText: "詳細はこちら→ 入会案内ページ",
+                keywords: ["入会", "メリット", "利点", "なぜ", "どんな", "効果", "いいこと", "良い点"]
+            },
+            {
+                title: "ロータリアンの義務",
+                content: "ロータリアンの義務には、①約束の時間を守る、②例会欠席時は必ず事務所に連絡する、③四つのテストを実践する、④会員は善意から奉仕する、⑤定款に従う、⑥入会金と会費を納入する、⑦定期購読する、⑧例会に一定基準以上出席する、⑨職業責任を持つ、⑩奉仕活動に参加する、⑪新会員を推薦することがあります。",
+                link: "https://www.nahasouth-rc.org/recruit.html",
+                linkText: "詳細はこちら→ 入会案内ページ",
+                keywords: ["義務", "ルール", "守ることは", "約束", "費用", "会費", "出席", "参加"]
+            },
+            {
+                title: "四つのテスト",
+                content: "『四つのテスト』はロータリアンの道徳的指標です。①真実かどうか、②みんなに公平か、③好意と友情を深めるか、④みんなのためになるかどうかの4つの基準です。人生のあらゆる面で適用すべきです。",
+                link: "https://www.nahasouth-rc.org/recruit.html",
+                linkText: "詳細はこちら→ 入会案内ページ",
+                keywords: ["四つのテスト", "四大奉仕", "道徳", "テスト", "基準", "倫理"]
+            },
+
+            // === 奉仕活動 ===
+            {
+                title: "四大奉仕部門",
+                content: "四大奉仕部門は、①クラブ奉仕（クラブの機能充実）、②職業奉仕（事業の道徳的水準向上）、③社会奉仕（地域の生活向上）、④国際奉仕（国際理解と人道的奉仕）があります。",
+                link: "https://www.nahasouth-rc.org/recruit.html",
+                linkText: "詳細はこちら→ 入会案内ページ",
+                keywords: ["四大奉仕", "奉仕", "活動", "事業", "部門", "奉仕部門"]
+            },
+            {
+                title: "クラブ委員会",
+                content: "那覇南ロータリークラブには5つの主要な委員会があります。①会員増強委員会（会員増強と選考）、②クラブ広報委員会（情報提供と広報）、③クラブ管理運営委員会（プログラムと出席）、④奉仕プロジェクト委員会（各種奉仕活動）、⑤ロータリー財団委員会（財団支援）です。",
+                link: "https://www.nahasouth-rc.org/overview.html",
+                linkText: "詳細はこちら→ クラブ概要ページ",
+                keywords: ["委員会", "組織", "部門", "活動", "構成"]
+            },
+            {
+                title: "主な活動",
+                content: "那覇南ロータリークラブの活動には、①交通安全運動のボランティア（春夏秋冬の交通安全県民運動）、②環境保全活動（ビーチクリーニング、アースデー珊瑚の植樹）、③ポリオデーの街頭募金活動、④国際奉仕（日本語弁論大会の開催）があります。",
+                link: "https://www.nahasouth-rc.org/event.html",
+                linkText: "詳細はこちら→ 行事ページ",
+                keywords: ["活動", "行事", "何をしている", "ボランティア", "奉仕", "事業", "どんな活動"]
+            },
+            {
+                title: "交通安全運動",
+                content: "那覇南ロータリークラブは年4回、春夏秋冬の交通安全県民運動のボランティア活動を行っています。豊見城十字路などで街頭指導を実施しており、地域の安全向上に貢献しています。",
+                link: "https://www.nahasouth-rc.org/event.html",
+                linkText: "詳細はこちら→ 行事ページ",
+                keywords: ["交通安全", "ボランティア", "活動", "運動", "街頭", "指導"]
+            },
+            {
+                title: "環境保全活動",
+                content: "クラブは環境保全活動としてビーチクリーニングを実施しています。西原町きらきらビーチなどで海の環境を守るための活動を行っています。特にアースデー珊瑚の植樹に力を入れており、会員の皆様と協力しながら環境保全に努めています。",
+                link: "https://www.nahasouth-rc.org/event.html",
+                linkText: "詳細はこちら→ 行事ページ",
+                keywords: ["環境", "ビーチ", "清掃", "保全", "活動", "珊瑚", "植樹"]
+            },
+            {
+                title: "国際奉仕",
+                content: "那覇南ロータリークラブは国際奉仕として、第8回日本語弁論大会 in Okinawaなどの国際交流イベントを開催しています。世界の市民交流を促進しています。",
+                link: "https://www.nahasouth-rc.org/event.html",
+                linkText: "詳細はこちら→ 行事ページ",
+                keywords: ["国際", "奉仕", "交流", "弁論大会", "イベント", "世界"]
+            },
+            {
+                title: "ポリオデー",
+                content: "ロータリーは世界からポリオ（小児麻痺）を撲滅することを目標にしています。那覇南ロータリークラブも10月23日のポリオデーに街頭募金活動を行い、支援しています。",
+                link: "https://www.nahasouth-rc.org/event.html",
+                linkText: "詳細はこちら→ 行事ページ",
+                keywords: ["ポリオ", "ポリオデー", "募金", "慈善", "目標", "10月"]
+            },
+
+            // === 創立記念 ===
+            {
+                title: "創立50周年",
+                content: "那覇南ロータリークラブは2025年1月に創立50周年を迎えました。これまで10周年、20周年、30周年、40周年の記念式典を開催してきました。50周年を機に、新しいバナーデザインを採用しました。サイトの50周年記念事業ページで詳細がご確認いただけます。",
+                link: "https://www.nahasouth-rc.org/50thevent.html",
+                linkText: "詳細はこちら→ 50周年記念事業ページ",
+                keywords: ["創立", "記念", "周年", "50周年", "2025年", "歴史"]
+            },
+            {
+                title: "スポンサークラブ",
+                content: "那覇南ロータリークラブのスポンサークラブは那覇西ロータリークラブです。",
+                link: "https://www.nahasouth-rc.org/overview.html",
+                linkText: "詳細はこちら→ クラブ概要ページ",
+                keywords: ["スポンサー", "関連", "姉妹", "那覇西"]
+            },
+
+            // === 他クラブ ===
+            {
+                title: "沖縄のロータリークラブ",
+                content: "沖縄分区には11のロータリークラブがあります。那覇RC、石垣RC、コザRC、那覇西RC、宮古島RC、宜野湾RC、那覇東RC、浦添RC、名護RC、那覇南RC、那覇北RCです。これらのクラブは第2580地区に属しています。",
+                link: "https://www.nahasouth-rc.org/link.html",
+                linkText: "詳細はこちら→ リンクページ",
+                keywords: ["沖縄", "クラブ", "他のクラブ", "関連クラブ", "分区"]
+            },
+            {
+                title: "関連リンク",
+                content: "関連リンクとして、国際ロータリー、ロータリージャパン、国際ロータリー2580地区、米山記念奨学会、那覇ロータリークラブ、那覇東ロータリークラブ、那覇西ロータリークラブ、那覇北ロータリークラブ、浦添ロータリークラブ、名護ロータリークラブ、石垣ロータリークラブ、宜野湾ロータリークラブ、パシフィックホテル沖縄などがあります。詳細はサイトのリンクページをご覧ください。",
+                link: "https://www.nahasouth-rc.org/link.html",
+                linkText: "詳細はこちら→ リンクページ",
+                keywords: ["リンク", "関連", "参考", "その他"]
+            },
+
+            // === その他情報 ===
+            {
+                title: "幹事からのメッセージ",
+                content: "2025-26年度幹事の上原慎次さんからのメッセージ：那覇南ロータリークラブはロータリーの目的である奉仕の精神を胸に、地域社会の発展に貢献するため、様々な活動を行っています。特にアースデー珊瑚の植樹に力を入れており、会員同士の親睦を深めるための活動にも力を入れていきます。モットーは『親睦親睦親睦』です。",
+                link: "https://www.nahasouth-rc.org/message.html",
+                linkText: "詳細はこちら→ 就任挨拶ページ",
+                keywords: ["幹事", "上原", "メッセージ", "親睦"]
+            },
+            {
+                title: "週報",
+                content: "那覇南ロータリークラブは毎週週報を発行しています。最新の週報はサイトのホームページで確認できます。週報には例会の記録、行事予定、会員の情報などが掲載されています。",
+                link: "https://www.nahasouth-rc.org/index.html",
+                linkText: "詳細はこちら→ ホームページ",
+                keywords: ["週報", "発行", "最新", "情報"]
+            },
+            {
+                title: "例会の写真",
+                content: "サイトのホームページには、過去の例会の写真ギャラリーが掲載されています。クラブの活動の様子が写真で確認できます。",
+                link: "https://www.nahasouth-rc.org/index.html",
+                linkText: "詳細はこちら→ ホームページ",
+                keywords: ["写真", "ギャラリー", "例会", "活動"]
+            }
+        ];
+
+        function searchAnswer(question) {
+            let bestMatch = null;
+            let bestScore = 0;
+            const queryLower = question.toLowerCase();
+
+            for (const item of siteContent) {
+                let score = 0;
+
+                // キーワードマッチング（最も重要）
+                for (const keyword of item.keywords) {
+                    if (queryLower.includes(keyword)) {
+                        score += 100;
+                    }
+                }
+
+                // コンテンツ内の単語マッチング
+                const contentLower = item.content.toLowerCase();
+                const titleLower = item.title.toLowerCase();
+
+                // 質問を単語に分割してマッチング
+                const words = queryLower
+                    .replace(/[？。、]/g, '')
+                    .split(/[\s　]+/)
+                    .filter(w => w.length > 1);
+
+                for (const word of words) {
+                    // キーワードに含まれるか
+                    for (const keyword of item.keywords) {
+                        if (keyword.includes(word) || word.includes(keyword)) {
+                            score += 50;
+                        }
+                    }
+                    // タイトルに含まれるか
+                    if (titleLower.includes(word)) {
+                        score += 30;
+                    }
+                    // コンテンツに含まれるか
+                    if (contentLower.includes(word)) {
+                        score += 10;
+                    }
+                }
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = item;
+                }
+            }
+
+            if (bestScore > 0) {
+                return {
+                    content: bestMatch.content,
+                    link: bestMatch.link,
+                    linkText: bestMatch.linkText
+                };
+            } else {
+                return null;
+            }
+        }
+
+        function addMessage(text, isUser, link = null, linkText = null) {
+            const messagesDiv = document.getElementById("messages");
+            const messageDiv = document.createElement("div");
+            messageDiv.className = `message ${isUser ? "user" : "bot"}`;
+
+            const contentDiv = document.createElement("div");
+            contentDiv.className = "message-content";
+            contentDiv.textContent = text;
+
+            messageDiv.appendChild(contentDiv);
+
+            // リンク情報がある場合、リンク要素を追加
+            if (!isUser && link && linkText) {
+                const linkDiv = document.createElement("div");
+                linkDiv.style.marginTop = "8px";
+                linkDiv.style.paddingTop = "8px";
+                linkDiv.style.borderTop = "0.5px solid #e0e0e0";
+                
+                const linkElement = document.createElement("a");
+                linkElement.href = link;
+                linkElement.target = "_blank";
+                linkElement.rel = "noopener noreferrer";
+                linkElement.style.display = "inline-block";
+                linkElement.style.marginTop = "8px";
+                linkElement.style.padding = "6px 12px";
+                linkElement.style.background = "#667eea";
+                linkElement.style.color = "white";
+                linkElement.style.borderRadius = "6px";
+                linkElement.style.fontSize = "13px";
+                linkElement.style.textDecoration = "none";
+                linkElement.style.transition = "all 0.2s";
+                linkElement.textContent = "🔗 " + linkText;
+                
+                linkElement.addEventListener("mouseover", function() {
+                    this.style.background = "#5568d3";
+                });
+                linkElement.addEventListener("mouseout", function() {
+                    this.style.background = "#667eea";
+                });
+                
+                linkDiv.appendChild(linkElement);
+                contentDiv.appendChild(linkDiv);
+            }
+
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function handleSendMessage() {
+            const input = document.getElementById("question-input");
+            const question = input.value.trim();
+            if (!question) return;
+
+            addMessage(question, true);
+            input.value = "";
+            input.focus();
+
+            setTimeout(() => {
+                const result = searchAnswer(question);
+                if (result) {
+                    addMessage(result.content, false, result.link, result.linkText);
+                } else {
+                    addMessage("申し訳ございません。該当する答えがありません。\n別の質問をお試しください。\n\n例：「例会の時間は？」「入会するには？」「どんな活動をしていますか？」「会長は誰ですか？」", false);
+                }
+            }, 300);
+        }
+
+        document.getElementById("send-btn").addEventListener("click", handleSendMessage);
+        document.getElementById("question-input").addEventListener("keypress", (e) => {
+            if (e.key === "Enter") handleSendMessage();
+        });
+
+        // FAQボタンのイベントリスナー
+        document.querySelectorAll(".faq-btn").forEach(btn => {
+            btn.addEventListener("click", function() {
+                const question = this.getAttribute("data-question");
+                const input = document.getElementById("question-input");
+                input.value = question;
+                input.focus();
+                // 送信を実行
+                handleSendMessage();
+            });
+        });
+    </script>
+</body>
+</html>
